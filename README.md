@@ -114,7 +114,7 @@ The triangle selects destinations where this group uses no diagonals. The diamon
 
 [Proof and cellular automaton](PATHS.md) · [Verification code](verify.py)
 
-Run `python3 verify.py` with Python 3.8 or later to check every path count and cell state on the 128 × 128 grid. The DOS intro uses the bitwise expressions directly. The Python experiment runs separately.
+Run `python3 verify.py` with Python 3.8 or later to check the path counts, triangular face and cellular automaton on the 128 × 128 grid. The test covers register lengths 1 through 13, including the five-bit register for the opening diamonds. The DOS intro uses the bitwise expressions directly. The Python experiment runs separately.
 
 ## Build it
 
@@ -133,10 +133,13 @@ The screenshots and GIF were recorded in DOSBox with frame-capture code added. P
 
 ## Related work
 
+This project illustrates connections between established mathematical ideas. It makes no claim of priority for the pattern, the cellular automaton or the formula.
+
 - Al Sweigart's [Algorithmic Art with the BitFieldDraw Module](https://inventwithpython.com/blog/bitfielddraw.html) includes the same `(x ^ y) % 5` pattern.
 - Kevin Gibbons explores the tetrahedron through the game of Nim in [The Geometry of Nim](https://arxiv.org/abs/1109.6712). In the demo's coordinates, the zero nim-sum condition is `(x ^ y ^ z) == 0`.
 - Nikita A. Gladkov, Alexander V. Kolesnikov and Alexander P. Zimin describe the graph of bitwise XOR as a Sierpiński tetrahedron in [On multistochastic Monge–Kantorovich problem, bitwise operations, and fractals](https://arxiv.org/abs/1803.10447).
+- For background on additive cellular automata, see Olivier Martin, Andrew M. Odlyzko and Stephen Wolfram, [Algebraic Properties of Cellular Automata](https://doi.org/10.1007/BF01223745), *Communications in Mathematical Physics* **93**, 219–258 (1984). The [path argument](PATHS.md) derives the formula for the rotating register used here.
 
 ## Credits
 
-[Raúl (velorek1)](https://github.com/velorek1) wrote the original SDL2 experiment and proposed the 512-byte intro. ChatGPT generated the assembly code and helped with the mathematical explanation and documentation.
+[Raúl (velorek1)](https://github.com/velorek1) wrote the original SDL2 experiment and proposed the 512-byte intro. ChatGPT generated the assembly and verification code and helped write the documentation. Claude reviewed the mathematics and suggested improvements to the explanations and tests.

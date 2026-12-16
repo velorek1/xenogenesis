@@ -35,7 +35,9 @@ Conversely, those assignments reach the destination and use disjoint bits, so th
 
 ## From paths to a cellular automaton
 
-Picture a wheel with five positions. Start at position zero. Turn it one click for each right or up step and leave it alone for a diagonal. Each route toggles the bit at its final wheel position. Even groups cancel. The sole odd group leaves one bit set at position `(x ^ y) % 5`.
+Picture a wheel with five positions. Start at position zero. Turn it one click for each right or up step and leave it alone for a diagonal. Each route toggles the bit at its final wheel position.
+
+First group routes by their step counts `(h, v, d)`. Every route in a group turns the wheel exactly `h + v` times. Pair off routes within each group. Each pair toggles the same bit twice and cancels. Different groups can land on the same wheel position, but only one group has an unpaired route. That route leaves the bit at position `(x ^ y) % 5` set.
 
 The same calculation works locally. Group paths by their last step. Right and up arrivals need one click, while diagonal arrivals keep their previous position. With `R` denoting a circular left rotation of five bits, the update away from the origin is
 
@@ -53,10 +55,14 @@ With a single seed and a zero past, the state at that time and position is `1 <<
 
 ## What the regression test checks
 
-Run `python3 verify.py` from the project directory. It uses exact integer binomial coefficients to count paths, evolves the local rule independently and compares the lit pixels with the shuffled stripes. The expected output is
+Run `python3 verify.py` from the project directory. It counts paths once using exact integer binomial coefficients. For every point it checks that `(x & y) == 0` is equivalent to lying on the plane `z = x + y`, where `z = x ^ y`. It counts the points on that face.
+
+For each register length from 1 to 13, it independently evolves the local rule, checks every bit of every sampled state against the path calculation and compares the lit pixels with the shuffled stripes. The expected output is
 
 ```text
-OK: 707,264 path counts, 16,384 CA states, 3,328 lit pixels
+OK: 707,264 path counts, 16,384 points, 2,187 face points
+OK: 3,328 lit pixels at m = 5
+OK: 212,992 CA states across register lengths 1 to 13
 ```
 
 The check covers the demo grid. The argument above applies to all nonnegative integer coordinates.
