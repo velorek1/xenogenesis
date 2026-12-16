@@ -82,6 +82,8 @@ x + y = (x ^ y) + 2 * (x & y)
 
 puts all those points on the plane `z = x + y`, one face of the tetrahedron. The last row of the table is now excluded at every bit position. The three remaining choices give 3⁷ = 2,187 points arranged in a Sierpiński triangle.
 
+One number controls both filters. The assembly stores `distance = abs(phase - 256)` at `[bp+2]`. It falls from 256 to 0 as the diamonds give way to the triangle, then rises again. At distances of 128 or more, the program keeps points where `16 * ((x ^ y) % 5) + distance <= 256`. Below 128, it keeps points where `(x & y) <= distance`. All points pass at the switch.
+
 | Stage | Selection in C | Points before projection |
 |---|---|---:|
 | Opening diamonds | `(x ^ y) % 5 == 0` | 3,328 |
@@ -125,11 +127,19 @@ TASM XENO.ASM
 TLINK /t XENO.OBJ
 ```
 
+To generate a listing, add `/l` to the TASM command. The rebuilt `XENO.COM` and both distributed binaries are 496 bytes each and share this SHA-256 digest.
+
+```text
+fcd55e6c0d3582a82a3b2ca046bb8b2c1a912fe0f67c1591d4582f9a752effa1
+```
+
 The sine table alone takes up 512 bytes in memory, 16 bytes more than the entire executable. To fit the intro into the 512-byte limit, the program generates the table at startup using a parabolic approximation. It also builds the VGA palette and uses integer arithmetic throughout. No maths coprocessor is required.
 
-The renderer uses VGA mode 13h (320 × 200, 256 colours) and assumes a 64,000-byte buffer is available at `8000h:0000h`. It fades the buffer between frames to leave short trails. One loop lasts 544 frames.
+The renderer uses VGA mode 13h (320 × 200, 256 colours) and assumes a 64,000-byte buffer is available at `8000h:0000h`. It fades the buffer between frames to leave short trails. One loop lasts 544 frames. The program walks through 512 phase values and holds each flat view for 16 extra frames. Counting the first frame at each endpoint gives 17 frames apiece.
 
-The screenshots and GIF were recorded in DOSBox with frame-capture code added. Playback speed depends on the machine. The intro hasn't been tested on a physical 286.
+Each frame tests 16,384 points. The program waits until vertical retrace is active before copying the buffer to VGA memory. The copy can outlast retrace, so tearing is possible. Playback speed depends on the CPU and video hardware.
+
+The screenshots and GIF were recorded in DOSBox with frame-capture code added. The source targets the 80286. Changing only the assembler directive from `.286` to `.186` produced an identical executable with TASM 3.1 and TLINK 5.1. This checks instruction compatibility. Performance and operation on physical 80186 and 80286 systems remain untested.
 
 ## Related work
 

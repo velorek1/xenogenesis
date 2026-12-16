@@ -1,0 +1,357 @@
+Turbo Assembler	 Version 3.1	    12/16/26 13:42:03	    Page 1
+xeno.asm
+
+
+
+      1				     ; XENOGENESIS - the geometry of XOR
+      2				     ; TASM XENO.ASM
+      3				     ; TLINK /t	XENO.OBJ
+      4				     ; 286 + VGA, no FPU. ESC returns to DOS.
+      5	0000			     .model tiny
+      6				     .286
+      7	0000			     .code
+      8				     org 100h
+      9	0100			     start:
+     10	0100  B8 0013		      mov ax,13h
+     11	0103  CD 10		      int 10h
+     12	0105  FC		      cld
+     13	0106  BA 03C8		      mov dx,3c8h
+     14	0109  33 C0		      xor ax,ax
+     15	010B  EE		      out dx,al
+     16	010C  42		      inc dx
+     17	010D  BE 02D8r		      mov si,offset ramps
+     18	0110  B9 0004		      mov cx,4
+     19	0113			     ramp:
+     20	0113  BB 0020		      mov bx,32
+     21	0116			     component:
+     22	0116  56		      push si
+     23				      rept 3
+     24				      lodsb
+     25				      out dx,al
+     26				      add al,[si]
+     27				      mov [si-1],al
+     28				      inc si
+     29				      endm
+1    30	0117  AC		      lodsb
+1    31	0118  EE		      out dx,al
+1    32	0119  02 04		      add al,[si]
+1    33	011B  88 44 FF		      mov [si-1],al
+1    34	011E  46		      inc si
+1    35	011F  AC		      lodsb
+1    36	0120  EE		      out dx,al
+1    37	0121  02 04		      add al,[si]
+1    38	0123  88 44 FF		      mov [si-1],al
+1    39	0126  46		      inc si
+1    40	0127  AC		      lodsb
+1    41	0128  EE		      out dx,al
+1    42	0129  02 04		      add al,[si]
+1    43	012B  88 44 FF		      mov [si-1],al
+1    44	012E  46		      inc si
+     45	012F  5E		      pop si
+     46	0130  4B		      dec bx
+     47	0131  75 E3		      jnz component
+     48	0133  83 C6 06		      add si,6
+     49	0136  E2 DB		      loop ramp
+     50
+     51				     ; Parabolic sine table, signed words scaled by 128
+     52	0138  33 DB		      xor bx,bx
+     53	013A			     wave:
+     54	013A  8A C3		      mov al,bl
+     55	013C  24 7F		      and al,127
+     56	013E  B4 80		      mov ah,128
+     57	0140  2A E0		      sub ah,al
+Turbo Assembler	 Version 3.1	    12/16/26 13:42:03	    Page 2
+xeno.asm
+
+
+
+     58	0142  F6 E4		      mul ah
+     59	0144  C1 E8 05		      shr ax,5
+     60	0147  84 DB		      test bl,bl
+     61	0149  79 02		      jns short	plus
+     62	014B  F7 D8		      neg ax
+     63	014D			     plus:
+     64	014D  8B FB		      mov di,bx
+     65	014F  D1 E7		      shl di,1
+     66	0151  89 85 0500	      mov [di+500h],ax
+     67	0155  FE C3		      inc bl
+     68	0157  75 E1		      jnz wave
+     69	0159  BD 0400		      mov bp,400h
+     70	015C  89 5E 00		      mov [bp],bx
+     71	015F  68 8000		      push 8000h
+     72	0162  07		      pop es
+     73	0163  33 FF		      xor di,di
+     74	0165  33 C0		      xor ax,ax
+     75	0167  B9 7D00		      mov cx,32000
+     76	016A  F3> AB		      rep stosw
+     77
+     78	016C			     again:
+     79	016C  8B 46 00		      mov ax,[bp]
+     80				      ;	Let the	eye settle on each flat	projection for 16 frames.
+     81	016F  2D 0010		      sub ax,16
+     82	0172  73 02		      jnc short	moving
+     83	0174  33 C0		      xor ax,ax
+     84	0176			     moving:
+     85	0176  3D 0100		      cmp ax,256
+     86	0179  72 0B		      jb short firsthalf
+     87	017B  2D 0010		      sub ax,16
+     88	017E  3D 0100		      cmp ax,256
+     89	0181  73 03		      jae short	firsthalf
+     90	0183  B8 0100		      mov ax,256
+     91	0186			     firsthalf:
+     92	0186  8B D0		      mov dx,ax
+     93				      ;	Distance from the flat triangle	(middle	of the cycle)
+     94	0188  25 01FF		      and ax,511
+     95	018B  2D 0100		      sub ax,256
+     96	018E  79 02		      jns short	distance
+     97	0190  F7 D8		      neg ax
+     98	0192			     distance:
+     99	0192  89 46 02		      mov [bp+2],ax
+    100	0195  88 56 04		      mov [bp+4],dl
+    101	0198  D1 EA		      shr dx,1
+    102	019A  88 56 05		      mov [bp+5],dl
+    103				      ;	Twist the middle act by	the height of each slice
+    104	019D  8A 5E 04		      mov bl,[bp+4]
+    105	01A0  32 FF		      xor bh,bh
+    106	01A2  D1 E3		      shl bx,1
+    107	01A4  8B 87 0500	      mov ax,[bx+500h]
+    108	01A8  81 7E 02 0080	      cmp word ptr [bp+2],128
+    109	01AD  76 02		      jbe short	curl
+    110	01AF  33 C0		      xor ax,ax
+    111	01B1			     curl:
+    112	01B1  89 46 06		      mov [bp+6],ax
+    113	01B4  33 C9		      xor cx,cx
+    114	01B6			     point:
+Turbo Assembler	 Version 3.1	    12/16/26 13:42:03	    Page 3
+xeno.asm
+
+
+
+    115				      ;	CL = x,	CH = y.	Admit successive residues of (x	XOR y) mod 5.
+    116	01B6  8A C1		      mov al,cl
+    117	01B8  32 C5		      xor al,ch
+    118	01BA  81 7E 02 0080	      cmp word ptr [bp+2],128
+    119	01BF  72 17		      jb short face
+    120	01C1  B3 05		      mov bl,5
+    121	01C3  32 E4		      xor ah,ah
+    122	01C5  F6 F3		      div bl
+    123	01C7  8A C4		      mov al,ah
+    124	01C9  32 E4		      xor ah,ah
+    125	01CB  C1 E0 04		      shl ax,4
+    126	01CE  03 46 02		      add ax,[bp+2]
+    127	01D1  3D 0100		      cmp ax,256
+    128	01D4  77 69		      ja short omit
+    129	01D6  EB 09		      jmp short	keep
+    130	01D8			     face:
+    131				      ;	The zero-carry face satisfies x	XOR y =	x + y.
+    132	01D8  8A C5		      mov al,ch
+    133	01DA  22 C1		      and al,cl
+    134	01DC  3A 46 02		      cmp al,[bp+2]
+    135	01DF  77 5E		      ja short omit
+    136	01E1			     keep:
+    137				      ;	Lift each point	to z = x XOR y and project it through two rotations.
+    138	01E1  8A C1		      mov al,cl
+    139	01E3  32 C5		      xor al,ch
+    140	01E5  2C 40		      sub al,64
+    141	01E7  98		      cbw
+    142	01E8  8B F8		      mov di,ax
+    143	01EA  F7 6E 06		      imul word	ptr [bp+6]
+    144	01ED  C1 F8 07		      sar ax,7
+    145	01F0  8A 5E 04		      mov bl,[bp+4]
+    146	01F3  02 D8		      add bl,al
+    147	01F5  8B D7		      mov dx,di
+    148	01F7  8A C1		      mov al,cl
+    149	01F9  2C 40		      sub al,64
+    150	01FB  98		      cbw
+    151	01FC  E8 009D		      call turn
+    152	01FF  50		      push ax
+    153	0200  8A C5		      mov al,ch
+    154	0202  2C 40		      sub al,64
+    155	0204  98		      cbw
+    156	0205  8A 5E 05		      mov bl,[bp+5]
+    157	0208  E8 0091		      call turn
+    158	020B  5F		      pop di
+    159				      ;	Compress the outer edges of the	projection to fit the raster.
+    160	020C  3D 004C		      cmp ax,76
+    161	020F  7E 05		      jle short	lowedge
+    162	0211  05 004C		      add ax,76
+    163	0214  D1 F8		      sar ax,1
+    164	0216			     lowedge:
+    165	0216  3D FFB4		      cmp ax,-76
+    166	0219  7D 05		      jge short	fitted
+    167	021B  2D 004C		      sub ax,76
+    168	021E  D1 F8		      sar ax,1
+    169	0220			     fitted:
+    170	0220  69 C0 0140	      imul ax,ax,320
+    171	0224  03 F8		      add di,ax
+Turbo Assembler	 Version 3.1	    12/16/26 13:42:03	    Page 4
+xeno.asm
+
+
+
+    172	0226  81 C7 7DA0	      add di,32160
+    173	022A  81 C2 0080	      add dx,128
+    174	022E  C1 EA 02		      shr dx,2
+    175	0231  26: 8A 05		      mov al,es:[di]
+    176	0234  02 C2		      add al,dl
+    177	0236  3C 7F		      cmp al,127
+    178	0238  72 02		      jb short plot
+    179	023A  B0 7F		      mov al,127
+    180	023C			     plot:
+    181	023C  26: 88 05		      mov es:[di],al
+    182	023F			     omit:
+    183	023F  FE C1		      inc cl
+    184	0241  79 06		      jns short	backwards
+    185	0243  32 C9		      xor cl,cl
+    186	0245  FE C5		      inc ch
+    187	0247  78 03		      js short present
+    188	0249			     backwards:
+    189	0249  E9 FF6A		      jmp point
+    190	024C			     present:
+    191	024C  BA 03DA		      mov dx,3dah
+    192	024F			     vsync:
+    193	024F  EC		      in al,dx
+    194	0250  A8 08		      test al,8
+    195	0252  74 FB		      jz vsync
+    196	0254  06		      push es
+    197	0255  1F		      pop ds
+    198	0256  68 A000		      push 0a000h
+    199	0259  07		      pop es
+    200	025A  33 F6		      xor si,si
+    201	025C  33 FF		      xor di,di
+    202	025E  B9 7D00		      mov cx,32000
+    203	0261  F3> A5		      rep movsw
+    204	0263  1E		      push ds
+    205	0264  07		      pop es
+    206	0265  33 FF		      xor di,di
+    207	0267			     fade:
+    208	0267  8A 05		      mov al,[di]
+    209	0269  8A E0		      mov ah,al
+    210	026B  D0 EC		      shr ah,1
+    211	026D  FE C4		      inc ah
+    212	026F  2A C4		      sub al,ah
+    213	0271  73 02		      jnc short	lit
+    214	0273  32 C0		      xor al,al
+    215	0275			     lit:
+    216	0275  AA		      stosb
+    217	0276  81 FF FA00	      cmp di,64000
+    218	027A  75 EB		      jne fade
+    219	027C  0E		      push cs
+    220	027D  1F		      pop ds
+    221	027E  FF 46 00		      inc word ptr [bp]
+    222	0281  81 7E 00 0220	      cmp word ptr [bp],544
+    223	0286  72 05		      jb short more
+    224	0288  C7 46 00 0000	      mov word ptr [bp],0
+    225	028D			     more:
+    226	028D  E4 60		      in al,60h
+    227	028F  FE C8		      dec al
+    228	0291  74 03		      jz short quit
+Turbo Assembler	 Version 3.1	    12/16/26 13:42:03	    Page 5
+xeno.asm
+
+
+
+    229	0293  E9 FED6		      jmp again
+    230	0296			     quit:
+    231	0296  B8 0003		      mov ax,3
+    232	0299  CD 10		      int 10h
+    233	029B  C3		      ret
+    234
+    235				     ; Rotate (AX,DX) by BL / 256 turns
+    236	029C			     turn:
+    237	029C  51		      push cx
+    238	029D  8B C8		      mov cx,ax
+    239	029F  8B F2		      mov si,dx
+    240	02A1  32 FF		      xor bh,bh
+    241	02A3  D1 E3		      shl bx,1
+    242	02A5  8B BF 0500	      mov di,[bx+500h]
+    243	02A9  80 C3 80		      add bl,128
+    244	02AC  73 03		      jnc short	nowrap
+    245	02AE  80 F7 01		      xor bh,1
+    246	02B1			     nowrap:
+    247	02B1  8B 9F 0500	      mov bx,[bx+500h]
+    248	02B5  F7 EB		      imul bx
+    249	02B7  93		      xchg ax,bx
+    250	02B8  53		      push bx
+    251	02B9  8B D8		      mov bx,ax
+    252	02BB  8B C6		      mov ax,si
+    253	02BD  F7 EF		      imul di
+    254	02BF  5A		      pop dx
+    255	02C0  2B D0		      sub dx,ax
+    256	02C2  52		      push dx
+    257	02C3  8B C1		      mov ax,cx
+    258	02C5  F7 EF		      imul di
+    259	02C7  91		      xchg ax,cx
+    260	02C8  8B C6		      mov ax,si
+    261	02CA  F7 EB		      imul bx
+    262	02CC  03 C1		      add ax,cx
+    263	02CE  C1 F8 07		      sar ax,7
+    264	02D1  92		      xchg ax,dx
+    265	02D2  58		      pop ax
+    266	02D3  C1 F8 07		      sar ax,7
+    267	02D6  59		      pop cx
+    268	02D7  C3		      ret
+    269	02D8			     ramps label byte
+    270	02D8  00 01 00 00 00 02	      db 0,1,0,0,0,2
+    271	02DE  1F FF 00 02 3F 00	      db 31,-1,0,2,63,0
+    272	02E4  00 02 3F 00 3F FE	      db 0,2,63,0,63,-2
+    273	02EA  3F 00 3F 00 01 02	      db 63,0,63,0,1,2
+    274				     end start
+Turbo Assembler	 Version 3.1	    12/16/26 13:42:03	    Page 6
+Symbol Table
+
+
+
+
+Symbol Name			  Type	 Value
+
+??DATE				  Text	 "12/16/26"
+??FILENAME			  Text	 "xeno	  "
+??TIME				  Text	 "13:42:03"
+??VERSION			  Number 030A
+@32BIT				  Text	 0
+@CODE				  Text	 DGROUP
+@CODESIZE			  Text	 0
+@CPU				  Text	 0707H
+@CURSEG				  Text	 _TEXT
+@DATA				  Text	 DGROUP
+@DATASIZE			  Text	 0
+@FILENAME			  Text	 XENO
+@INTERFACE			  Text	 00H
+@MODEL				  Text	 1
+@STACK				  Text	 DGROUP
+@WORDSIZE			  Text	 2
+AGAIN				  Near	 DGROUP:016C
+BACKWARDS			  Near	 DGROUP:0249
+COMPONENT			  Near	 DGROUP:0116
+CURL				  Near	 DGROUP:01B1
+DISTANCE			  Near	 DGROUP:0192
+FACE				  Near	 DGROUP:01D8
+FADE				  Near	 DGROUP:0267
+FIRSTHALF			  Near	 DGROUP:0186
+FITTED				  Near	 DGROUP:0220
+KEEP				  Near	 DGROUP:01E1
+LIT				  Near	 DGROUP:0275
+LOWEDGE				  Near	 DGROUP:0216
+MORE				  Near	 DGROUP:028D
+MOVING				  Near	 DGROUP:0176
+NOWRAP				  Near	 DGROUP:02B1
+OMIT				  Near	 DGROUP:023F
+PLOT				  Near	 DGROUP:023C
+PLUS				  Near	 DGROUP:014D
+POINT				  Near	 DGROUP:01B6
+PRESENT				  Near	 DGROUP:024C
+QUIT				  Near	 DGROUP:0296
+RAMP				  Near	 DGROUP:0113
+RAMPS				  Byte	 DGROUP:02D8
+START				  Near	 DGROUP:0100
+TURN				  Near	 DGROUP:029C
+VSYNC				  Near	 DGROUP:024F
+WAVE				  Near	 DGROUP:013A
+
+Groups & Segments		  Bit Size Align  Combine Class
+
+DGROUP				  Group
+  _DATA				  16  0000 Word	  Public  DATA
+  _TEXT				  16  02F0 Word	  Public  CODE
+
